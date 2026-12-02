@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Forever to Thee — a walk around Carolina</title>
+<meta name="description" content="An unofficial, walkable University of South Carolina campus in your browser.">
+<style>
+  :root { --garnet: #73000a; --ink: #120a0b; --cream: 246, 239, 226; --font: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #120a0b; color: rgb(var(--cream)); font-family: var(--font); touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  button, select, input { font: inherit; color: inherit; }
+  .panel { background: rgba(18, 10, 11, 0.78); border: 1px solid rgba(var(--cream), 0.28); border-radius: 3px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .btn { background: rgba(18, 10, 11, 0.6); border: 1px solid rgba(var(--cream), 0.4); border-radius: 3px; padding: 10px 22px; cursor: pointer; letter-spacing: 0.08em; text-transform: uppercase; font-size: 14px; }
+  .btn:hover, .btn:focus-visible { background: var(--garnet); outline: none; }
+  .btn.primary { background: var(--garnet); border-color: rgba(var(--cream), 0.7); }
+  #title { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: max(6vh, env(safe-area-inset-bottom)) 7vw; background: linear-gradient(to top, rgba(18, 10, 11, 0.86) 0%, rgba(18, 10, 11, 0.25) 46%, rgba(18, 10, 11, 0) 70%); transition: opacity 0.6s; }
+  #title.loading { background: #120a0b; }
+  #title h1 { font-weight: 400; font-style: italic; font-size: clamp(44px, 9vw, 112px); line-height: 0.95; margin: 0; letter-spacing: -0.01em; }
+  #title h1 b { font-weight: 400; font-style: normal; display: block; font-size: 0.2em; letter-spacing: 0.42em; text-transform: uppercase; opacity: 0.75; margin-bottom: 1.1em; }
+  #title p { margin: 18px 0 26px; max-width: 34em; opacity: 0.72; font-size: clamp(14px, 1.6vw, 18px); }
+  #menu { display: flex; gap: 12px; flex-wrap: wrap; }
+  #bar { width: min(420px, 80vw); height: 2px; background: rgba(var(--cream), 0.2); margin: 4px 0 10px; }
+  #bar i { display: block; height: 100%; width: 3%; background: rgb(var(--cream)); transition: width 0.3s; }
+  #status { font-size: 13px; opacity: 0.6; min-height: 1.4em; letter-spacing: 0.05em; }
+  #fade { position: fixed; inset: 0; background: #120a0b; opacity: 0; pointer-events: none; transition: opacity 0.5s; }
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #hud > * { pointer-events: auto; }
+  #mini { position: absolute; left: calc(16px + env(safe-area-inset-left)); top: calc(16px + env(safe-area-inset-top)); width: 150px; height: 150px; border-radius: 50%; border: 1px solid rgba(var(--cream), 0.5); background: #223; cursor: pointer; }
+  #cocks { position: absolute; left: calc(16px + env(safe-area-inset-left)); top: calc(178px + env(safe-area-inset-top)); width: 150px; text-align: center; padding: 6px 4px; font-size: 13px; letter-spacing: 0.06em; }
+  #cocks b { font-weight: 400; font-size: 17px; }
+  #top { position: absolute; right: calc(16px + env(safe-area-inset-right)); top: calc(16px + env(safe-area-inset-top)); display: flex; gap: 8px; }
+  #top .btn { padding: 8px 14px; font-size: 12px; }
+  #place { position: absolute; left: 0; right: 0; top: 16vh; text-align: center; font-style: italic; font-size: clamp(26px, 4.4vw, 52px); text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7); opacity: 0; transition: opacity 0.8s; pointer-events: none; }
+  #place small { display: block; font-style: normal; font-size: 0.26em; letter-spacing: 0.4em; text-transform: uppercase; opacity: 0.75; margin-bottom: 6px; }
+  #toast { position: absolute; left: 50%; bottom: 17vh; transform: translateX(-50%); padding: 10px 20px; opacity: 0; transition: opacity 0.4s; pointer-events: none; white-space: nowrap; }
+  #help { position: absolute; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); text-align: center; font-size: 12px; letter-spacing: 0.08em; opacity: 0.6; text-shadow: 0 1px 6px #000; pointer-events: none; }
+  #credit { position: fixed; right: calc(10px + env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom)); font-size: 10.5px; opacity: 0.55; text-shadow: 0 1px 4px #000; }
+  #credit a { color: inherit; }
+  #stick { display: none; position: fixed; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; border: 1px solid rgba(var(--cream), 0.5); background: rgba(18, 10, 11, 0.3); pointer-events: none; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; border-radius: 50%; background: rgba(var(--cream), 0.6); transform: translate(-50%, -50%); }
+  #jump { display: none; position: absolute; right: calc(22px + env(safe-area-inset-right)); bottom: calc(56px + env(safe-area-inset-bottom)); width: 70px; height: 70px; border-radius: 50%; padding: 0; font-size: 11px; }
+  .touch #jump { display: block; } .touch #help { display: none; }
+  .sheet { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(18, 10, 11, 0.55); }
+  .sheet > .panel { padding: 26px 30px; width: min(440px, 92vw); max-height: 92vh; overflow: auto; }
+  .sheet h2 { font-weight: 400; font-style: italic; font-size: 30px; margin: 0 0 16px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 12px 0; font-size: 14px; }
+  .row label { opacity: 0.75; letter-spacing: 0.06em; text-transform: uppercase; font-size: 12px; }
+  .row select, .row input[type=range] { flex: 1; max-width: 220px; background: rgba(18, 10, 11, 0.6); border: 1px solid rgba(var(--cream), 0.4); padding: 6px; accent-color: #a31523; }
+  .sw { display: flex; gap: 6px; } .sw i { width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(var(--cream), 0.5); cursor: pointer; }
+  .sw i.on { outline: 2px solid rgb(var(--cream)); outline-offset: 2px; }
+  .actions { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+  #mapwrap { position: relative; max-width: 96vw; max-height: 80vh; }
+  #bigmap { display: block; max-width: 96vw; max-height: 80vh; border: 1px solid rgba(var(--cream), 0.4); }
+  #mapwrap .pin { position: absolute; transform: translate(-50%, -100%); padding: 5px 10px; font-size: 11px; white-space: nowrap; }
+  #mapsheet { flex-direction: column; gap: 12px; }
+  #mapsheet p { margin: 0; font-size: 13px; opacity: 0.7; letter-spacing: 0.05em; }
+  [hidden] { display: none !important; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <canvas id="mini" width="300" height="300" title="Open map"></canvas>
+  <div id="cocks" class="panel">Gamecocks <b id="cockN">0</b> / <span id="cockT">0</span></div>
+  <div id="top"><button class="btn" id="mapBtn">Map</button><button class="btn" id="menuBtn">Menu</button></div>
+  <div id="place"></div>
+  <div id="toast" class="panel"></div>
+  <div id="help">WASD move · Shift run · Space jump · drag or click to look · M map · Esc menu</div>
+  <button class="btn" id="jump">Jump</button>
+</div>
+<div id="stick"><div id="knob"></div></div>
+<div id="fade"></div>
+<div id="title" class="loading">
+  <h1><b>Columbia, South Carolina</b>Forever to Thee</h1>
+  <p>A walk around Carolina: the Horseshoe, Thomas Cooper Library and its fountain, Williams-Brice, the Salty Nut — and a flock of gamecocks loose on campus.</p>
+  <div id="loader"><div id="bar"><i></i></div><div id="status">Loading…</div></div>
+  <div id="menu" hidden><button class="btn primary" id="play">Walk</button><button class="btn" id="custom">Your look</button><button class="btn" id="settings">Settings</button></div>
+</div>
+<div id="panel" class="sheet" hidden><div class="panel">
+  <h2 id="panelTitle">Settings</h2>
+  <div id="setRows">
+    <div class="row"><label for="hour">Time of day</label><input id="hour" type="range" min="6.6" max="19.4" step="0.1"><span id="hourTxt"></span></div>
+    <div class="row"><label for="quality">Quality</label><select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div>
+  </div>
+  <div id="lookRows">
+    <div class="row"><label>Shirt</label><div class="sw" data-k="shirt"></div></div>
+    <div class="row"><label>Trousers</label><div class="sw" data-k="pants"></div></div>
+    <div class="row"><label>Skin</label><div class="sw" data-k="skin"></div></div>
+    <div class="row"><label>Hair</label><div class="sw" data-k="hair"></div></div>
+  </div>
+  <div class="actions"><button class="btn primary" id="resume">Done</button><button class="btn" id="toTitle">Title screen</button></div>
+</div></div>
+<div id="mapsheet" class="sheet" hidden>
+  <p>Pick a place to go there</p>
+  <div id="mapwrap"><canvas id="bigmap"></canvas></div>
+  <button class="btn" id="mapClose">Close</button>
+</div>
+<div id="credit">Unofficial fan project · map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

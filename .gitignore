@@ -1,0 +1,4 @@
+dist/
+data/osm_*.json
+data/dem_*.png
+.DS_Store
