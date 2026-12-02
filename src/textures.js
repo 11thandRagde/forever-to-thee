@@ -90,17 +90,47 @@ export function roofShingle(seed = 9) {
 }
 export function gravelRoof(seed = 10) { const S = 256, [c, g] = cv(S, S), rnd = rng(seed); g.fillStyle = '#8f8d86'; g.fillRect(0, 0, S, S); for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(0,0,0,${rnd() * 0.06})`; g.fillRect(rnd() * S, rnd() * S, 20 + rnd() * 80, 10 + rnd() * 50); } grit(g, S, S, 34, rnd); return tex(c); }
 
-export function asphalt(lined, seed = 11) {
-  const S = 256, [c, g] = cv(S, S), rnd = rng(seed); g.fillStyle = '#4a4b4d'; g.fillRect(0, 0, S, S);
-  for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(${rnd() < .5 ? 0 : 140},${rnd() < .5 ? 0 : 140},${rnd() < .5 ? 0 : 140},${rnd() * 0.05})`; g.fillRect(rnd() * S, rnd() * S, 10 + rnd() * 60, 20 + rnd() * 90); }
-  grit(g, S, S, 30, rnd);
-  if (lined) { g.fillStyle = '#d8b53a'; g.fillRect(S / 2 - 4, 0, 2.5, S); g.fillRect(S / 2 + 1.5, 0, 2.5, S); g.fillStyle = '#dcdcd6'; g.fillRect(10, 0, 3, S); g.fillRect(S - 13, 0, 3, S); }
+export function asphalt(lined, seed = 11) {    // u runs across the road, v along it (one tile = 16 m)
+  const S = 512, [c, g] = cv(S, S), rnd = rng(seed + (lined ? 7 : 0)); g.fillStyle = '#48494b'; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 90; i++) { const v = rnd() < 0.5 ? 0 : 150; g.fillStyle = `rgba(${v},${v},${v},${rnd() * 0.05})`; g.fillRect(rnd() * S, rnd() * S, 20 + rnd() * 120, 40 + rnd() * 200); }
+  for (const u of lined ? [0.15, 0.37, 0.63, 0.85] : [0.27, 0.73]) { const gr = g.createLinearGradient(u * S - 26, 0, u * S + 26, 0); gr.addColorStop(0, 'rgba(160,160,158,0)'); gr.addColorStop(0.5, 'rgba(160,160,158,0.10)'); gr.addColorStop(1, 'rgba(160,160,158,0)'); g.fillStyle = gr; g.fillRect(u * S - 26, 0, 52, S); }
+  for (const u of lined ? [0.26, 0.74] : [0.5]) for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(15,15,15,${0.05 + rnd() * 0.1})`; g.beginPath(); g.ellipse(u * S + (rnd() - 0.5) * 30, rnd() * S, 3 + rnd() * 10, 4 + rnd() * 16, 0, 0, 6.3); g.fill(); }
+  for (let i = 0; i < 2; i++) { const x = rnd() * S * 0.7, y = rnd() * S * 0.8, w = 50 + rnd() * 90, h = 40 + rnd() * 110; g.fillStyle = 'rgba(40,41,43,0.75)'; g.fillRect(x, y, w, h); g.strokeStyle = 'rgba(20,20,20,0.5)'; g.lineWidth = 1.5; g.strokeRect(x, y, w, h); }
+  grit(g, S, S, 34, rnd);
+  for (let i = 0; i < 11; i++) { let x = rnd() * S, y = rnd() * S; g.strokeStyle = `rgba(18,18,18,${0.45 + rnd() * 0.3})`; g.lineWidth = 0.8 + rnd() * 1.2; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 9; k++) { x += (rnd() - 0.5) * 34; y += 8 + rnd() * 26; g.lineTo(x, y); } g.stroke(); }
+  for (let i = 0; i < 3; i++) { let x = rnd() * S, y = 0; g.strokeStyle = 'rgba(12,12,12,0.75)'; g.lineWidth = 2.5 + rnd() * 1.5; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { g.quadraticCurveTo(x + (rnd() - 0.5) * 50, y + 30, x += (rnd() - 0.5) * 30, y += 50 + rnd() * 40); } g.stroke(); }
+  { const x = S * (lined ? 0.26 : 0.6), y = S * 0.3; g.fillStyle = '#3a3a3b'; g.beginPath(); g.arc(x, y, lined ? 13 : 20, 0, 6.3); g.fill(); g.strokeStyle = '#626262'; g.lineWidth = 2.5; g.stroke(); g.strokeStyle = 'rgba(90,90,90,0.8)'; g.lineWidth = 1; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(x - 10, y + k * 4); g.lineTo(x + 10, y + k * 4); g.stroke(); } }
+  if (lined) {
+    g.fillStyle = '#d2ad32'; g.fillRect(S / 2 - 7, 0, 4.5, S); g.fillRect(S / 2 + 2.5, 0, 4.5, S); g.fillStyle = '#d6d6cf'; g.fillRect(20, 0, 5, S); g.fillRect(S - 25, 0, 5, S);
+    for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(72,73,75,${0.4 + rnd() * 0.5})`; const x = [S / 2 - 7, S / 2 + 2.5, 20, S - 25][i % 4] + rnd() * 5; g.fillRect(x, rnd() * S, 1 + rnd() * 2.5, 1 + rnd() * 5); }
+  }
+  for (const [x0, x1] of [[0, 9], [S - 9, S]]) { const gr = g.createLinearGradient(x0, 0, x1, 0); gr.addColorStop(x0 ? 1 : 0, 'rgba(25,25,25,0.5)'); gr.addColorStop(x0 ? 0 : 1, 'rgba(25,25,25,0)'); g.fillStyle = gr; g.fillRect(x0, 0, 9, S); }   // gutter grime
   return tex(c);
 }
-export function concreteWalk(seed = 12) {
-  const S = 256, [c, g] = cv(S, S), rnd = rng(seed); g.fillStyle = '#b9b5aa'; g.fillRect(0, 0, S, S);
-  for (let i = 0; i < 50; i++) { g.fillStyle = `rgba(0,0,0,${rnd() * 0.04})`; g.fillRect(rnd() * S, rnd() * S, 20 + rnd() * 70, 20 + rnd() * 70); }
-  grit(g, S, S, 22, rnd); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, 0, S, 2); g.fillRect(0, S / 2, S, 2); return tex(c);
+export function concreteWalk(seed = 12) {      // two poured slabs per tile, tooled joints, stains and a crack
+  const S = 256, [c, g] = cv(S, S), rnd = rng(seed);
+  for (let k = 0; k < 2; k++) { const v = 172 + rnd() * 22; g.fillStyle = `rgb(${v + 4},${v + 1},${v - 8})`; g.fillRect(0, k * S / 2, S, S / 2); }
+  for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(${rnd() < 0.6 ? '60,55,45' : '235,232,222'},${rnd() * 0.07})`; g.beginPath(); g.ellipse(rnd() * S, rnd() * S, 8 + rnd() * 40, 6 + rnd() * 26, rnd() * 3, 0, 6.3); g.fill(); }
+  grit(g, S, S, 26, rnd);
+  for (const y of [0, S / 2]) { g.fillStyle = 'rgba(40,38,34,0.55)'; g.fillRect(0, y, S, 2.5); g.fillStyle = 'rgba(255,255,250,0.18)'; g.fillRect(0, y + 2.5, S, 5); g.fillRect(0, y + S / 2 - 5, S, 5); }
+  g.fillStyle = 'rgba(40,38,34,0.25)'; g.fillRect(0, 0, 3, S); g.fillRect(S - 3, 0, 3, S);
+  { let x = 40 + rnd() * 150, y = S / 2 + 4; g.strokeStyle = 'rgba(40,38,34,0.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 7; k++) { x += (rnd() - 0.5) * 26; y += 14 + rnd() * 6; g.lineTo(x, y); } g.stroke(); }
+  return tex(c);
+}
+export function oldBrick(seed = 29) {          // an old hand-laid brick drive: uneven colours, sandy joints, moss at the edges
+  const S = 512, [c, g] = cv(S, S), rnd = rng(seed), PAL = ['#8e4a38', '#7a3f32', '#9a5b45', '#6d3a30', '#a26a50', '#5c3a34', '#86523f', '#93604c', '#4f3530'];
+  g.fillStyle = '#6a5a48'; g.fillRect(0, 0, S, S);
+  const brick = (x, y, w, h) => { g.fillStyle = jitter(PAL[rnd() * PAL.length | 0], rnd, 0.22); const d = rnd() < 0.12 ? 1.6 : 0.7; g.fillRect(x + d, y + d, w - d * 2 - rnd(), h - d * 2 - rnd()); if (rnd() < 0.2) { g.fillStyle = 'rgba(0,0,0,0.14)'; g.fillRect(x + d, y + d, w - d * 2, h - d * 2); } };
+  for (let y = 0; y < S; y += 16) { brick(0, y, 26, 16); brick(S - 26, y, 26, 16); }                       // soldier course edging
+  for (let y = 0, row = 0; y < S; y += 10.24, row++) for (let x = 26 - (row % 2 ? 10 : 0); x < S - 26; x += 20) { const x0 = Math.max(26, x), x1 = Math.min(S - 26, x + 20); if (x1 - x0 > 3) brick(x0, y, x1 - x0, 10.24); }
+  { const gr = g.createLinearGradient(0, 0, S, 0); gr.addColorStop(0, 'rgba(60,80,40,0.30)'); gr.addColorStop(0.16, 'rgba(60,80,40,0)'); gr.addColorStop(0.5, 'rgba(210,190,170,0.10)'); gr.addColorStop(0.84, 'rgba(60,80,40,0)'); gr.addColorStop(1, 'rgba(60,80,40,0.30)'); g.fillStyle = gr; g.fillRect(0, 0, S, S); }
+  for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '70,95,45' : '30,24,20'},${0.06 + rnd() * 0.12})`; g.beginPath(); g.ellipse(rnd() * S, rnd() * S, 8 + rnd() * 34, 6 + rnd() * 22, rnd() * 3, 0, 6.3); g.fill(); }
+  grit(g, S, S, 26, rnd); return tex(c);
+}
+export function crosswalk(seed = 30) {         // worn white bars, clear between them
+  const [c, g] = cv(128, 128), rnd = rng(seed); g.fillStyle = '#dcdcd4'; g.fillRect(4, 0, 120, 64);
+  g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(0,0,0,${0.5 + rnd() * 0.5})`; g.fillRect(rnd() * 128, rnd() * 64, 1 + rnd() * 5, 1 + rnd() * 3); }
+  return tex(c);
 }
 export function brickWalk(seed = 13) {   // herringbone-ish basket weave
   const S = 256, [c, g] = cv(S, S), rnd = rng(seed); g.fillStyle = '#6b4638'; g.fillRect(0, 0, S, S);

@@ -105,7 +105,7 @@ for e in els:
         run = []
         for p in pts + [None]:
             if p is None or in_rect(p, PREC):
-                if len(run) > 1: roads.append({'c': hw, 'w': round(w, 1), 'n': t.get('name', ''), 's': t.get('surface', ''), 'p': run})
+                if len(run) > 1: roads.append({'c': hw, 'w': round(w, 1), 'n': t.get('name', ''), 's': 'crossing' if t.get('footway') == 'crossing' else t.get('surface', ''), 'p': run})
                 run = []
             else: run.append(p)
         continue

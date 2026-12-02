@@ -60,6 +60,8 @@ export function buildWorld(data, scene, q) {
 }
 
 function roadKind(W, r) {
+  if (r.n === 'The Horseshoe') { r.w = Math.max(r.w, 5.2); return 'oldBrick'; }
+  if (r.s === 'crossing') { r.w = 3; return 'cross'; }
   if (DRIVE.has(r.c)) return (r.c === 'primary' || r.c === 'secondary' || r.c === 'tertiary') ? 'asphaltLined' : 'asphalt';
   const p = r.r[r.r.length >> 1]; const nearHS = Math.abs(p[0] + 9) < 175 && Math.abs(p[1] - 2) < 110;
   if (/brick|paving/.test(r.s) || r.c === 'pedestrian' || nearHS) return 'brick';
@@ -91,9 +93,9 @@ function buildGround(W, G, HH) {
   path(W.poi.stadium); g.closePath(); g.strokeStyle = '#8f8c84'; g.lineWidth = 78 * s; g.stroke(); g.strokeStyle = '#58595c'; g.lineWidth = 72 * s; g.stroke(); g.fillStyle = '#58595c'; g.fill();
   // roads: sidewalk band, then surface (the ribbon meshes sit on top for crisp edges up close)
   g.lineCap = 'round'; g.lineJoin = 'round';
-  const RC = { asphalt: '#4d4e50', asphaltLined: '#4a4b4d', brick: '#8f5642', concrete: '#b3afa4', wood: '#8a6a48' };
-  for (const r of data.roads) { r.kind = roadKind(W, r); if (r.kind.startsWith('asphalt') && r.c !== 'service') { path(r.r); g.strokeStyle = '#a9a59a'; g.lineWidth = (r.w + 5) * s; g.stroke(); } }
-  for (const k of ['concrete', 'wood', 'brick', 'asphalt', 'asphaltLined']) for (const r of data.roads) if (r.kind === k) { path(r.r); g.strokeStyle = RC[k]; g.lineWidth = Math.max(1.2, r.w * s); g.stroke(); }
+  const RC = { asphalt: '#4d4e50', asphaltLined: '#4a4b4d', brick: '#8f5642', oldBrick: '#7f4c3c', concrete: '#b3afa4', wood: '#8a6a48' };
+  for (const r of data.roads) { r.kind = roadKind(W, r); if (r.kind.startsWith('asphalt') && r.c !== 'service') { path(r.r); g.strokeStyle = '#b5b1a6'; g.lineWidth = (r.w + 0.7) * s; g.stroke(); } }
+  for (const k of ['concrete', 'wood', 'brick', 'oldBrick', 'asphalt', 'asphaltLined']) for (const r of data.roads) if (r.kind === k) { path(r.r); g.strokeStyle = RC[k]; g.lineWidth = Math.max(1.2, r.w * s); g.stroke(); }
   for (const b of data.buildings) { path(b.r); g.closePath(); g.strokeStyle = '#9b978b'; g.lineWidth = 2.4 * s; g.stroke(); g.fillStyle = '#7d7a72'; g.fill(); }
   W.groundCanvas = c; W.groundMap = { x0, z0, s };
   { // a coarse copy of the painted ground: where grass is, and what colour it is there
@@ -119,33 +121,42 @@ function buildGround(W, G, HH) {
 }
 
 function buildRoads(W) {
-  const mb = { asphalt: new MB(), asphaltLined: new MB(), brick: new MB(), concrete: new MB(), wood: new MB() };
-  const lift = { asphalt: 0.06, asphaltLined: 0.075, concrete: 0.10, wood: 0.11, brick: 0.125 }, tile = { asphalt: 8, asphaltLined: 8, concrete: 3, wood: 3, brick: 3.2 };
-  const B = W.data.bounds; let ri = 0;
-  for (const r of W.data.roads) {
+  const order = ['asphalt', 'asphaltLined', 'cross', 'concrete', 'wood', 'brick', 'oldBrick'], mb = { curb: new MB() }; for (const k of order) mb[k] = new MB();
+  const lift = { asphalt: 0.06, asphaltLined: 0.075, cross: 0.09, concrete: 0.10, wood: 0.11, brick: 0.125, oldBrick: 0.135 }, tile = { asphalt: 16, asphaltLined: 16, cross: 1.2, concrete: 3, wood: 3, brick: 3.2, oldBrick: 5.2 };
+  const B = W.data.bounds, roads = W.data.roads, curbed = r => r.kind.startsWith('asphalt') && r.c !== 'service' && r.c !== 'track';
+  // samples of every street surface, so a curb stops where another street crosses it
+  const CG = new Map(), ck = (x, z) => Math.floor(x / 30) * 4096 + Math.floor(z / 30);
+  roads.forEach((r, id) => { if (!r.kind.startsWith('asphalt')) return; for (let i = 0; i < r.r.length - 1; i++) { const a = r.r[i], c = r.r[i + 1], n = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]) / 2)); for (let j = 0; j <= n; j++) { const x = a[0] + (c[0] - a[0]) * j / n, z = a[1] + (c[1] - a[1]) * j / n, k = ck(x, z); let l = CG.get(k); if (!l) CG.set(k, l = []); l.push(x, z, id, r.w / 2); } } });
+  const inOther = (x, z, id) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = CG.get(ck(x + i * 30, z + j * 30)); if (l) for (let q = 0; q < l.length; q += 4) if (l[q + 2] !== id && Math.hypot(l[q] - x, l[q + 1] - z) < l[q + 3] - 0.4) return true; } return false; };
+  const stone = col('#c9c5ba'), stoneTop = col('#d8d4c9');
+  roads.forEach((r, id) => {
     const k = r.kind, m = mb[k], P = [];
     for (let i = 0; i < r.r.length - 1; i++) { const a = r.r[i], b = r.r[i + 1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 5)); for (let j = 0; j < n; j++) P.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]); }
     P.push(r.r[r.r.length - 1]);
-    const y = lift[k] + (ri++ % 7) * 0.003, hw = r.w / 2, uw = k === 'asphaltLined' ? 1 : k === 'asphalt' ? r.w / 8 : r.w / tile[k];
+    const y = lift[k] + (id % 7) * 0.003, hw = r.w / 2, full = k.startsWith('asphalt') || k === 'oldBrick' || k === 'cross', uw = full ? 1 : r.w / tile[k], cb = curbed(r);
     let prev = null, cum = 0;
     for (let i = 0; i < P.length; i++) {
       const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)]; let dx = b[0] - a[0], dz = b[1] - a[1]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
       const p = P[i]; if (i) cum += Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]);
-      const lx = p[0] - dz * hw, lz = p[1] + dx * hw, rx = p[0] + dz * hw, rz = p[1] - dx * hw;
-      const cur = [[lx, Math.max(W.h(lx, lz), W.h(p[0], p[1]) - 0.02) + y, lz], [rx, Math.max(W.h(rx, rz), W.h(p[0], p[1]) - 0.02) + y, rz], cum / tile[k]];
-      if (prev && p[0] > B[0] - 160 && p[0] < B[2] + 160 && p[1] > B[1] - 160 && p[1] < B[3] + 160) m.quad(prev[0], cur[0], cur[1], prev[1], undefined, [0, prev[2], 0, cur[2], uw, cur[2], uw, prev[2]]);
+      const hc = W.h(p[0], p[1]) - 0.02, side = sg => { const x = p[0] - dz * hw * sg, z = p[1] + dx * hw * sg, yy = Math.max(W.h(x, z), hc) + y, ox = p[0] - dz * (hw + 0.2) * sg, oz = p[1] + dx * (hw + 0.2) * sg; return { p: [x, yy, z], o: [ox, yy + 0.13, oz], ok: cb && !inOther(p[0] - dz * (hw - 0.5) * sg, p[1] + dx * (hw - 0.5) * sg, id) && !inOther(ox, oz, id) }; };
+      const cur = { l: side(1), r: side(-1), v: cum / tile[k] };
+      if (prev && p[0] > B[0] - 160 && p[0] < B[2] + 160 && p[1] > B[1] - 160 && p[1] < B[3] + 160) {
+        m.quad(prev.l.p, cur.l.p, cur.r.p, prev.r.p, undefined, [0, prev.v, 0, cur.v, uw, cur.v, uw, prev.v]);
+        for (const sd of ['l', 'r']) { const A = prev[sd], C = cur[sd]; if (!A.ok || !C.ok) continue; const at = [A.p[0], A.o[1], A.p[2]], ct = [C.p[0], C.o[1], C.p[2]], v0 = prev.v * 5, v1 = cur.v * 5;
+          mb.curb.quad(A.p, C.p, ct, at, stone, [v0, 0, v1, 0, v1, 0.05, v0, 0.05]); mb.curb.quad(at, ct, C.o, A.o, stoneTop, [v0, 0, v1, 0, v1, 0.08, v0, 0.08]); mb.curb.quad(A.o, C.o, [C.o[0], C.o[1] - 0.3, C.o[2]], [A.o[0], A.o[1] - 0.3, A.o[2]], stone, [v0, 0, v1, 0, v1, 0.1, v0, 0.1]); }
+      }
       prev = cur;
     }
-  }
-  const tx = { asphalt: T.asphalt(false), asphaltLined: T.asphalt(true), brick: T.brickWalk(), concrete: T.concreteWalk(), wood: T.wood() };
+  });
+  const tx = { asphalt: T.asphalt(false), asphaltLined: T.asphalt(true), cross: T.crosswalk(), brick: T.brickWalk(), oldBrick: T.oldBrick(), concrete: T.concreteWalk(), wood: T.wood() };
   let o = 0;
-  for (const k of ['asphalt', 'asphaltLined', 'concrete', 'wood', 'brick']) {
+  for (const k of order) {
     if (mb[k].empty) continue; o++;
-    const mat = new THREE.MeshStandardMaterial({ map: tx[k], roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1 - o, polygonOffsetUnits: -2 - o * 2, side: THREE.DoubleSide });
+    const mat = new THREE.MeshStandardMaterial({ map: tx[k], roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1 - o, polygonOffsetUnits: -2 - o * 2, side: THREE.DoubleSide, alphaTest: k === 'cross' ? 0.5 : 0 });
     W.mats[k] = mat; const mesh = new THREE.Mesh(mb[k].build(), mat); mesh.receiveShadow = true; mesh.name = 'road-' + k; W.scene.add(mesh);
   }
+  if (!mb.curb.empty) { const cm = new THREE.Mesh(mb.curb.build(), new THREE.MeshStandardMaterial({ map: T.flat('#d2cec3', 'concrete', 51), vertexColors: true, roughness: 0.9, side: THREE.DoubleSide })); cm.receiveShadow = cm.castShadow = true; cm.name = 'curbs'; W.scene.add(cm); }
 }
-
 const m_door = (m, Q, al, hw2, y0, y1, c) => m.quad(Q(al - hw2, 0.09, y0), Q(al + hw2, 0.09, y0), Q(al + hw2, 0.09, y1), Q(al - hw2, 0.09, y1), c);
 function buildBuildings(W) {
   const F = T.facade;
