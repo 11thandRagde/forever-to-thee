@@ -29,7 +29,7 @@ function library(W) {
   cols(o.hl, -o.hw, true); cols(o.hl, o.hw, true); cols(o.hw, -o.hl, false); cols(o.hw, o.hl, false);
   stone.box(o.cx, o.cz, yb + H, yb + H + 1.15, o.hl + 2.4, o.hw + 2.4, marble, o.ux, o.uz, 3);        // roof slab
   { const c = stone.box(o.cx, o.cz, yb + H - 0.02, yb + H, o.hl + 2.4, o.hw + 2.4, col('#e4e1d8'), o.ux, o.uz, 3, false); stone.quad([c[0][0], yb + H, c[0][1]], [c[1][0], yb + H, c[1][1]], [c[2][0], yb + H, c[2][1]], [c[3][0], yb + H, c[3][1]], col('#e4e1d8')); }
-  put(W, stone, std(T.flat('#f1efe8', 'concrete', 41)), 'library-stone'); put(W, glass, std(T.glassWall(), { roughness: 0.25, envMapIntensity: 1.6 }), 'library-glass'); put(W, screen, std(T.marbleScreen()), 'library-screen');
+  put(W, stone, std(T.flat('#f1efe8', 'concrete', 41)), 'library-stone'); { const gt = T.glassWall(); put(W, glass, std(gt, { roughness: 1, metalness: 1, roughnessMap: gt.userData.rm, metalnessMap: gt.userData.rm, envMapIntensity: 1.7 }), 'library-glass'); } put(W, screen, std(T.marbleScreen()), 'library-screen');
   W.addSolid(core);
   const pc = centroid(W.poi.pool), du = (pc[0] - o.cx) * o.ux + (pc[1] - o.cz) * o.uz, dv = (pc[0] - o.cx) * o.vx + (pc[1] - o.cz) * o.vz;
   const front = Math.abs(du) / o.hl > Math.abs(dv) / o.hw ? [Math.sign(du) * (il + 0.15), 0, o.ux * Math.sign(du), o.uz * Math.sign(du)] : [0, Math.sign(dv) * (iw + 0.15), o.vx * Math.sign(dv), o.vz * Math.sign(dv)];
