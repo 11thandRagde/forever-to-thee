@@ -4,6 +4,8 @@ An unofficial, walkable University of South Carolina (Columbia) in the browser: 
 Library and its reflecting-pool fountain, Williams-Brice Stadium, the Salty Nut Cafe in Five Points, and 30
 gamecocks to find. Not affiliated with or endorsed by the university.
 
+Play it: https://11thandragde.github.io/forever-to-thee/
+
 ## Run
     python3 tools/serve.py 8123      # then open http://localhost:8123
 
@@ -15,7 +17,8 @@ Esc menu. On a phone: left thumb moves, right thumb looks.
     python3 tools/bake.py            # writes data/world.json
 
 ## Publish
-    sh tools/build.sh                # writes dist/ (about 1.3 MB); upload that folder to any static host
+Hosted free on GitHub Pages straight from the `main` branch: push and the site updates in a minute or two.
+    sh tools/build.sh                # optional: writes a minimal dist/ for any other static host
 
 ## What is real and what is not
 - Building footprints, streets, paths, lawns and mapped trees come from OpenStreetMap; terrain from elevation tiles.
